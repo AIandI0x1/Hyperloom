@@ -20,7 +20,7 @@ The Hyperloom source code is hosted on GitHub at `https://github.com/AMD-AGI/Hyp
   .. grid-item-card:: Install
 
     * :doc:`Hosted UI quickstart </install/quickstart>`
-    * :doc:`Bare-metal quickstart </install/bare-metal>`
+    * :doc:`Bare-metal quickstart </install/setup>`
     * :doc:`Slurm quickstart </install/slurm>`
 
   .. grid-item-card:: Components
