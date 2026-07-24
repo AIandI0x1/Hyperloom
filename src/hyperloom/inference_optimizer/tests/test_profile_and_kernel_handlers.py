@@ -130,6 +130,95 @@ def test_mi308x_keeps_real_gpu_type_but_uses_mi300x_runner(tmp_path, monkeypatch
     assert os.environ["GPU_TYPE"] == "mi300x"
 
 
+def test_strix_halo_gpu_type_recognized(tmp_path, monkeypatch):
+    """Strix Halo (gfx1151, RDNA 3.5) is a recognized AMD GPU type."""
+    monkeypatch.setenv("FRAMEWORK", "sglang")
+    monkeypatch.setenv("GPU_TYPE", "strix-halo")
+    monkeypatch.setenv("TARGET_GPU_TYPE", "strix-halo")
+    args = SimpleNamespace(
+        model="/models/Qwen3",
+        model_class="",
+        target_summary="",
+        max_hours=1,
+        no_kernel=False,
+        gpu_type="strix-halo",
+        target_gain=None,
+        target_tput=None,
+    )
+
+    # strix-halo maps to itself (not mi300x) — it has its own runner scripts
+    assert cli_model_gate._gpu_runner_type("strix-halo") == "strix-halo"
+    # gfx1151 is in the _GFX_TO_RUNNER map
+    assert cli_model_gate._GFX_TO_RUNNER.get("gfx1151") == "strix-halo"
+    # strix-halo is in _AMD_GPU_TYPES
+    assert "strix-halo" in cli_model_gate._AMD_GPU_TYPES
+    manifest = build_manifest(tmp_path, args=args, session_id="strix-halo-session")
+    state = cli_bootstrap._seed_shared_state(
+        tmp_path,
+        args,
+        session_id="strix-halo-session",
+    )
+
+    assert manifest["gpu_type"] == "strix-halo"
+    assert state.gpu_type == "strix-halo"
+    assert os.environ["TARGET_GPU_TYPE"] == "strix-halo"
+    assert os.environ["GPU_TYPE"] == "strix-halo"
+
+
+def test_strix_halo_autodetect_via_rocm_smi(monkeypatch):
+    """_autodetect_gpu_type returns strix-halo when rocm-smi reports STRXLGEN."""
+    from hyperloom.inference_optimizer import gpu_types
+
+    fake_output = (
+        "\n============================ ROCm System Management Interface ============================\n"
+        "====================================== Product Info ======================================\n"
+        "GPU[0]\t\t: Card Series: \t\tAMD Radeon 8060S Graphics\n"
+        "GPU[0]\t\t: Card Model: \t\t0x1586\n"
+        "GPU[0]\t\t: Card Vendor: \t\tAdvanced Micro Devices, Inc. [AMD/ATI]\n"
+        "GPU[0]\t\t: Card SKU: \t\tSTRXLGEN\n"
+        "GPU[0]\t\t: GFX Version: \t\tgfx1151\n"
+    )
+
+    def fake_run(*args, **kwargs):
+        return SimpleNamespace(stdout=fake_output, returncode=0)
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    result = gpu_types._autodetect_gpu_type()
+    assert result == "strix-halo"
+
+
+def test_strix_halo_autodetect_via_torch_gcnarch(monkeypatch):
+    """_autodetect_gpu_type returns strix-halo via torch gcnArchName when rocm-smi is unavailable."""
+
+    from hyperloom.inference_optimizer import gpu_types
+
+    def fake_run(*args, **kwargs):
+        raise FileNotFoundError("rocm-smi not found")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+
+    # Mock torch.cuda.get_device_properties
+    import types as _types
+
+    fake_torch = _types.SimpleNamespace()
+    fake_props = _types.SimpleNamespace(gcnArchName="gfx1151")
+    fake_torch.cuda = _types.SimpleNamespace(
+        get_device_properties=lambda idx: fake_props
+    )
+    monkeypatch.setitem(__import__("sys").modules, "torch", fake_torch)
+
+    result = gpu_types._autodetect_gpu_type()
+    assert result == "strix-halo"
+
+
+def test_strix_halo_resolve_amd_gpu_type():
+    """_resolve_amd_gpu_type accepts strix-halo as explicit and via env."""
+    from hyperloom.inference_optimizer import gpu_types
+
+    assert gpu_types._resolve_amd_gpu_type("strix-halo") == "strix-halo"
+    assert gpu_types._resolve_amd_gpu_type("STRIX-HALO") == "strix-halo"
+
+
 def test_cli_parser_accepts_mi308x():
     parser = cli_parser._build_parser()
     args = parser.parse_args(

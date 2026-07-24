@@ -42,7 +42,7 @@ _resolve_gpu_type = _gpu_types._resolve_gpu_type
 
 
 def _autodetect_gpu_type() -> str | None:
-    """Return mi300x|mi308x|mi325x|mi355x or None if undetectable (rocm-smi then torch gcnArchName, best-effort).
+    """Return mi300x|mi308x|mi325x|mi355x|strix-halo or None if undetectable (rocm-smi then torch gcnArchName, best-effort).
 
     Returns:
         str | None: The detected GPU type, or ``None`` when undetectable.

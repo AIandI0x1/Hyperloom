@@ -8,13 +8,19 @@ from __future__ import annotations
 import os
 
 
-_AMD_GPU_TYPES = frozenset({"mi300x", "mi308x", "mi325x", "mi355x"})
+_AMD_GPU_TYPES = frozenset({
+    "mi300x", "mi308x", "mi325x", "mi355x",
+    # Strix Halo APU (Radeon 8060S, gfx1151, RDNA 3.5)
+    "strix-halo",
+})
 
 _GFX_TO_RUNNER: dict[str, str] = {
     # Mirror Magpie/modes/benchmark/image_selector.py:138-140 so launchers and
     # runtime materializers agree on the selected benchmark script.
     "gfx942": "mi300x",
     "gfx950": "mi355x",
+    # Strix Halo APU — gfx1151, RDNA 3.5, 128GB unified memory
+    "gfx1151": "strix-halo",
 }
 
 
@@ -44,7 +50,7 @@ def _resolve_gpu_type(
 
 
 def _autodetect_gpu_type() -> str | None:
-    """Return mi300x|mi308x|mi325x|mi355x or None if undetectable."""
+    """Return mi300x|mi308x|mi325x|mi355x|strix-halo or None if undetectable."""
     import subprocess
 
     try:
@@ -57,6 +63,10 @@ def _autodetect_gpu_type() -> str | None:
         for tag in ("MI355X", "MI325X", "MI308X", "MI300X"):
             if tag in out:
                 return tag.lower()
+        # Strix Halo APU: rocm-smi reports "STRXLGEN" as the SKU
+        # and "AMD RADEON 8060S GRAPHICS" as the card series.
+        if "STRXLGEN" in out or "RADEON 8060S" in out:
+            return "strix-halo"
     except (FileNotFoundError, subprocess.TimeoutExpired, PermissionError, OSError):
         # rocm-smi missing / slow / not permitted; fall through to the torch
         # gcnArchName probe below (autodetect is best-effort).

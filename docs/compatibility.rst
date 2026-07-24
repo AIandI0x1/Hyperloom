@@ -47,9 +47,11 @@ The following table lists the minimum requirements for running Hyperloom.
 +=====================+=======================================+
 | AMD Instinct GPU    | MI300X, MI325X, MI355X                |
 +---------------------+---------------------------------------+
+| AMD Radeon APU      | Strix Halo (gfx1151, RDNA 3.5) [*]_   |
++---------------------+---------------------------------------+
 | Operating System    | Ubuntu 22.04, Ubuntu 24.04            |
 +---------------------+---------------------------------------+
-| ROCm Version        | 7.2.x                                 |
+| ROCm Version        | 7.2.x (Instinct), 7.1.x (Strix Halo)  |
 +---------------------+---------------------------------------+
 | Python              | >= 3.10                               |
 +---------------------+---------------------------------------+
@@ -57,6 +59,13 @@ The following table lists the minimum requirements for running Hyperloom.
 +---------------------+---------------------------------------+
 | Kernel Languages    | HIP, Triton, FlyDSL                   |
 +---------------------+---------------------------------------+
+
+.. [*] Strix Halo (Radeon 8060S, gfx1151) is a community port. It uses 128GB
+   unified memory (8GB dedicated VRAM + 119GB GTT) instead of HBM3, and
+   requires ROCm 7.1.x. The GPU type ``strix-halo`` is recognized by the
+   autodetect path via rocm-smi (SKU ``STRXLGEN``) and torch
+   ``gcnArchName``. Framework support requires a custom adapter for
+   llama.cpp / Lucebox (not SGLang/vLLM) — see the Strix Halo port guide.
 
 Component support matrix
 ========================
