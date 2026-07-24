@@ -103,6 +103,18 @@ FRAMEWORKS: dict[str, FrameworkSpec] = {
         supports_server_reuse=False,
         throughput_unit="img/s",
     ),
+    # llama.cpp: ggml-based inference server (llama-server) with OpenAI-compatible API.
+    # Used on Strix Halo and other consumer AMD GPUs where SGLang/vLLM Docker images
+    # are unavailable. The server exposes /v1/completions and /v1/chat/completions,
+    # so the Magpie benchmark_serving client can target it directly with --backend vllm.
+    "llamacpp": FrameworkSpec(
+        name="llamacpp",
+        kind=SERVING,
+        extra_args_env="EXTRA_LLAMACPP_ARGS",
+        repo_url="https://github.com/ggml-org/llama.cpp.git",
+        supports_server_reuse=True,
+        throughput_unit="tok/s",
+    ),
 }
 
 DEFAULT_FRAMEWORK = "sglang"
